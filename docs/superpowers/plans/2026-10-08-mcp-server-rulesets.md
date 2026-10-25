@@ -87,7 +87,7 @@ These are the input classes the spec implies but no basic test exercises. Each l
 | `fixtures/good/`, `fixtures/bad/<rule-id>[.<variant>]/` | Generated fixture projects. Committed, because they serve as the catalog's `examplesUrl`. |
 | `scripts/check.sh` | The test suite. Identical in both repos except the 3 config lines at the top. |
 | `README.md`, `CHANGELOG.md` | Adopter-facing docs. |
-| `.envrc` | direnv: `GH_TOKEN` computed from `gh auth token --user tommasobolis` (no secret stored). Committed. |
+| `.envrc` | direnv: `GH_TOKEN` computed from `gh auth token --user tommasobolis` (no secret stored). Gitignored. |
 
 ---
 
