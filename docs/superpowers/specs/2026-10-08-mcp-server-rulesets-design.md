@@ -79,7 +79,7 @@ fixtures/bad/<rule-id>/    # violates exactly one rule; produces exactly that on
 scripts/check.sh           # the test suite (below)
 README.md                  # purpose, pairing note, rule table (id/severity/why/fix), limitations, deploy via P4A, Source Ref + date
 CHANGELOG.md
-.envrc                     # GH_TOKEN for tbolis-at-mulesoft
+.envrc                     # GH_TOKEN for tommasobolis
 ```
 
 Each fixture folder has `mcp-metadata.json` and an `exchange.json` with `classifier: mcp-metadata`,
