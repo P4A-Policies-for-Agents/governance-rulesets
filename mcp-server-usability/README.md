@@ -3,7 +3,7 @@
 A MuleSoft API Governance ruleset (AMF Validation Profile 1.0) for **MCP server** assets. It checks that an MCP server's tools, resources and prompts are named and described well enough for an agent to pick the right one and call it correctly.
 
 **Pairs with:**
-- [MCP Server Safety](https://github.com/P4A-Policies-for-Agents/mcp-server-safety-ruleset) covers declared authentication, tool side effects and closed tool inputs.
+- [MCP Server Safety](../mcp-server-safety) covers declared authentication, tool side effects and closed tool inputs.
 - MuleSoft's **Agent Network Best Practices** ruleset covers MCP transport and protocol version, which this ruleset deliberately leaves out.
 
 ## Rules
@@ -65,6 +65,6 @@ python3 -I scripts/fixtures.py   # regenerate fixtures/ from scripts/fixtures.py
 scripts/check.sh                 # lint + authoring + dialect + every fixture
 ```
 
-Bump `version` in `exchange.json` for every rule change; Exchange versions are immutable. Design: [design spec](https://github.com/P4A-Policies-for-Agents/mcp-server-safety-ruleset/blob/main/docs/superpowers/specs/2026-10-08-mcp-server-rulesets-design.md) (in the Safety repo).
+Bump `version` in `exchange.json` for every rule change; Exchange versions are immutable. Design: [design spec](../mcp-server-safety/docs/superpowers/specs/2026-10-08-mcp-server-rulesets-design.md) (in the mcp-server-safety folder).
 
 > Source Ref: [MuleSoft API Governance: custom rulesets](https://docs.mulesoft.com/api-governance/create-custom-rulesets), [MCP tools](https://modelcontextprotocol.io/specification/2025-06-18/server/tools), [MCP resources](https://modelcontextprotocol.io/specification/2025-06-18/server/resources), [MCP prompts](https://modelcontextprotocol.io/specification/2025-06-18/server/prompts). Snapshot 2026-10-09; validated with anypoint-cli-v4 1.6.25 / governance plugin 1.1.4.

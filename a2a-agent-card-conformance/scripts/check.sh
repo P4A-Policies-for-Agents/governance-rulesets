@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 EXPECTED_AUTHORING_WARNINGS=0
 # validate-authoring has no A2A domain, so it rejects these per-element targetClasses (README "Limitations").
 AUTHORING_ALLOWED_CLASSES="core.supportedInterfaces core.skills core.signatures"
-SIBLING_GOOD=../a2a-agent-safety-ruleset/fixtures/good
+SIBLING_GOOD=../a2a-agent-safety/fixtures/good
 # -----------------------
 
 RULESET=ruleset.yaml

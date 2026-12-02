@@ -3,7 +3,7 @@
 A MuleSoft API Governance ruleset (AMF Validation Profile 1.0) for **MCP server** assets. It checks that an MCP server's manifest declares how clients authenticate, what each tool does to the world, and that tool inputs reject undeclared fields: the things gateways and agents need to call the server safely.
 
 **Pairs with:**
-- [MCP Server Usability](https://github.com/P4A-Policies-for-Agents/mcp-server-usability-ruleset) checks that tools, resources and prompts are described well enough for agents.
+- [MCP Server Usability](../mcp-server-usability) checks that tools, resources and prompts are described well enough for agents.
 - MuleSoft's **Agent Network Best Practices** ruleset covers MCP transport and protocol version, which this ruleset deliberately leaves out.
 
 ## Rules

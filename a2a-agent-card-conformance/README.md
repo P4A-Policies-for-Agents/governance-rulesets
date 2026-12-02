@@ -6,7 +6,7 @@ provider, interfaces, skills and signatures. Anypoint's agent card schema accept
 them out.
 
 **Pairs with:**
-- [A2A Agent Safety](https://github.com/P4A-Policies-for-Agents/a2a-agent-safety-ruleset), for
+- [A2A Agent Safety](../a2a-agent-safety), for
   transport security, authentication and signing.
 - MuleSoft's *Agent Network Best Practices*, for Agent Network specs. Its card rules target
   v0.3 cards inside Agent Network specs, so they don't overlap with this ruleset.

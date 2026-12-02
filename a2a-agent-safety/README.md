@@ -5,7 +5,7 @@ Exchange assets with classifier `a2a-v1-card`. It checks that the card publishes
 only secure ways to reach and authenticate to the agent.
 
 **Pairs with:**
-- [A2A Agent Card Conformance](https://github.com/P4A-Policies-for-Agents/a2a-agent-card-conformance-ruleset),
+- [A2A Agent Card Conformance](../a2a-agent-card-conformance),
   for the fields A2A v1.0 marks REQUIRED.
 - MuleSoft's *Agent Network Best Practices*, for Agent Network specs.
 

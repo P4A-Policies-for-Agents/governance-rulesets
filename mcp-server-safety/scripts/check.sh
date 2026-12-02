@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 # --- per-repo config ---
 EXPECTED_AUTHORING_ERRORS=1   # README "Known authoring error": core.encodes targetClass
 EXPECTED_AUTHORING_WARNINGS=1   # README "Known authoring warning"
-SIBLING_GOOD=../mcp-server-usability-ruleset/fixtures/good
+SIBLING_GOOD=../mcp-server-usability/fixtures/good
 # -----------------------
 
 RULESET=ruleset.yaml
