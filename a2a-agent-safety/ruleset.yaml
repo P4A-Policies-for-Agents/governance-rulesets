@@ -1,0 +1,336 @@
+#%Validation Profile 1.0
+profile: A2A Agent Safety
+description: >-
+  Safety checks for A2A v1.0 Agent Cards (Exchange classifier a2a-v1-card): interfaces and
+  auth endpoints use HTTPS, an extended card is protected by declared authentication, OAuth
+  avoids deprecated flows and requires PKCE, API keys stay out of query strings, and the card
+  is signed. Pairs with A2A Agent Card Conformance.
+prefixes:
+  api: http://anypoint.com/vocabs/api#
+  catalog: http://anypoint.com/vocabs/digital-repository#
+  # snake_case aliases (camelCase rules). Compact IRIs can't contain `_`, so each prefix's
+  # namespace ends with the alias's leading words: snakeSecurity.schemes is core#security_schemes.
+  snakeApiKeySecurity: http://a.ml/vocabularies/core#api_key_security_
+  snakeAuthorization: http://a.ml/vocabularies/core#authorization_
+  snakeClient: http://a.ml/vocabularies/core#client_
+  snakeDevice: http://a.ml/vocabularies/core#device_
+  snakeExtendedAgent: http://a.ml/vocabularies/core#extended_agent_
+  snakeOpenIdConnectSecurity: http://a.ml/vocabularies/core#open_id_connect_security_
+  snakeSecurity: http://a.ml/vocabularies/core#security_
+  snakeSupported: http://a.ml/vocabularies/core#supported_
+violation:
+  - api-key-scheme-json-camel-case
+  - card-security-json-camel-case
+  - extended-card-requires-auth
+  - interface-url-https
+  - oauth-flow-urls-https
+  - oauth-flows-json-camel-case
+  - oauth-metadata-url-https
+  - oauth-no-implicit-flow
+  - oauth-no-password-flow
+  - oidc-scheme-json-camel-case
+  - oidc-url-https
+warning:
+  - api-key-not-in-query
+  - card-security-declared
+  - oauth-pkce-required
+info:
+  - card-signed
+validations:
+  interface-url-https:
+    message: This supportedInterfaces entry's `url` does not start with https://. Serve the interface over TLS and publish its https URL (A2A v1.0 requires encrypted transport in production).
+    documentation: |
+      A2A v1.0 says production deployments MUST use encrypted transport. A plain-HTTP interface
+      exposes tasks, messages and bearer tokens to anyone on the path. This rule also flags
+      local development cards, which is intended for governed Exchange assets.
+    examples:
+      valid: |
+        {"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+      invalid: |
+        {"url": "http://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+    targetClass: core.supportedInterfaces
+    propertyConstraints:
+      core.url:
+        pattern: "^https://"
+  extended-card-requires-auth:
+    message: Agent Card sets capabilities.extendedAgentCard to true but declares no `securitySchemes` or no `securityRequirements`. Declare the scheme clients use to fetch the extended card (A2A v1.0 requires the extended card to be authenticated).
+    documentation: |
+      The extended Agent Card can expose skills and details hidden from the public card. A2A
+      v1.0 says clients MUST authenticate to fetch it, using a scheme declared in the public
+      card. A card that offers an extended card without declaring any scheme either leaks it
+      or makes it unreachable. This finding is reported on the asset, not on a line of the
+      card.
+    examples:
+      valid: |
+        {"capabilities": {"extendedAgentCard": true},
+         "securitySchemes": {"bearer": {"httpAuthSecurityScheme": {"scheme": "Bearer"}}},
+         "securityRequirements": [{"schemes": {"bearer": {"list": []}}}]}
+      invalid: |
+        {"capabilities": {"extendedAgentCard": true}}
+    targetClass: api.Project
+    if:
+      and:
+        - propertyConstraints:
+            catalog.classifier:
+              in: [a2a-v1-card]
+        - propertyConstraints:
+            api.contract / doc.encodes / core.capabilities / core.extendedAgentCard:
+              minCount: 1
+              in: [true]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.securitySchemes:
+          minCount: 1
+        api.contract / doc.encodes / core.securityRequirements:
+          minCount: 1
+  card-security-declared:
+    message: Agent Card declares no `securitySchemes` or no `securityRequirements`. Declare how clients authenticate so gateways can enforce it and clients can obtain credentials.
+    documentation: |
+      Clients and gateways read the card to learn how to authenticate. A card without declared
+      security is either open to anyone or protected in a way clients can't discover. If the
+      agent really is public, document that and accept this warning. This finding is reported
+      on the asset, not on a line of the card.
+    examples:
+      valid: |
+        {"securitySchemes": {"bearer": {"httpAuthSecurityScheme": {"scheme": "Bearer"}}},
+         "securityRequirements": [{"schemes": {"bearer": {"list": []}}}]}
+      invalid: |
+        {"name": "Weather Agent"}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.securitySchemes:
+          minCount: 1
+        api.contract / doc.encodes / core.securityRequirements:
+          minCount: 1
+  oauth-no-implicit-flow:
+    message: This OAuth 2.0 scheme declares the implicit flow, which is deprecated. Replace it with authorizationCode with PKCE.
+    documentation: |
+      The implicit flow returns access tokens in the browser redirect, where they leak through
+      history, referrers and logs. OAuth 2.0 Security Best Current Practice deprecates it, and
+      A2A v1.0 marks it deprecated.
+    examples:
+      valid: |
+        {"oauth2SecurityScheme": {"flows": {"authorizationCode": {"authorizationUrl": "https://auth.example.com/authorize", "tokenUrl": "https://auth.example.com/token", "scopes": {}, "pkceRequired": true}}}}
+      invalid: |
+        {"oauth2SecurityScheme": {"flows": {"implicit": {"authorizationUrl": "https://auth.example.com/authorize", "scopes": {}}}}}
+    targetClass: core.oauth2SecurityScheme
+    propertyConstraints:
+      core.flows / core.implicit:
+        maxCount: 0
+  oauth-no-password-flow:
+    message: This OAuth 2.0 scheme declares the password flow, which is deprecated. Replace it with authorizationCode, clientCredentials or deviceCode.
+    documentation: |
+      The resource owner password flow hands the user's password to the client. OAuth 2.0
+      Security Best Current Practice forbids it, and A2A v1.0 marks it deprecated.
+    examples:
+      valid: |
+        {"oauth2SecurityScheme": {"flows": {"clientCredentials": {"tokenUrl": "https://auth.example.com/token", "scopes": {}}}}}
+      invalid: |
+        {"oauth2SecurityScheme": {"flows": {"password": {"tokenUrl": "https://auth.example.com/token", "scopes": {}}}}}
+    targetClass: core.oauth2SecurityScheme
+    propertyConstraints:
+      core.flows / core.password:
+        maxCount: 0
+  oauth-metadata-url-https:
+    message: This OAuth 2.0 scheme's `oauth2MetadataUrl` does not start with https://. Publish the authorization server metadata over TLS.
+    documentation: |
+      Clients discover the token and authorization endpoints from oauth2MetadataUrl
+      (RFC 8414). Over plain HTTP an attacker can swap in their own endpoints and harvest
+      credentials. RFC 8414 requires TLS for the metadata document.
+    examples:
+      valid: |
+        {"oauth2SecurityScheme": {"oauth2MetadataUrl": "https://auth.example.com/.well-known/oauth-authorization-server"}}
+      invalid: |
+        {"oauth2SecurityScheme": {"oauth2MetadataUrl": "http://auth.example.com/.well-known/oauth-authorization-server"}}
+    targetClass: core.oauth2SecurityScheme
+    propertyConstraints:
+      core.oauth2MetadataUrl:
+        pattern: "^https://"
+  oauth-pkce-required:
+    message: This OAuth 2.0 scheme's authorizationCode flow does not set `pkceRequired` to true. Require PKCE at the authorization server and set pkceRequired to true.
+    documentation: |
+      PKCE stops intercepted authorization codes from being redeemed. OAuth 2.0 Security Best
+      Current Practice recommends it for every client. A2A v1.0 exposes pkceRequired so
+      clients know to send a code challenge.
+    examples:
+      valid: |
+        {"authorizationCode": {"authorizationUrl": "https://auth.example.com/authorize", "tokenUrl": "https://auth.example.com/token", "scopes": {}, "pkceRequired": true}}
+      invalid: |
+        {"authorizationCode": {"authorizationUrl": "https://auth.example.com/authorize", "tokenUrl": "https://auth.example.com/token", "scopes": {}}}
+    targetClass: core.oauth2SecurityScheme
+    if:
+      propertyConstraints:
+        core.flows / core.authorizationCode:
+          minCount: 1
+    then:
+      propertyConstraints:
+        core.flows / core.authorizationCode / core.pkceRequired:
+          minCount: 1
+          in: [true]
+  oauth-flows-json-camel-case:
+    message: This OAuth 2.0 scheme's flows use authorization_code, client_credentials or device_code. Rename them to authorizationCode, clientCredentials or deviceCode; snake_case hides the flow from clients and from the PKCE rule.
+    documentation: |
+      A2A v1.0 JSON MUST use camelCase. Anypoint's card schema accepts snake_case flow names but
+      stores them under a different name. Clients then don't see the flow, and the PKCE rule
+      can't check it.
+    examples:
+      valid: |
+        {"flows": {"authorizationCode": {"pkceRequired": true}}}
+      invalid: |
+        {"flows": {"authorization_code": {"pkce_required": false}}}
+    targetClass: core.oauth2SecurityScheme
+    propertyConstraints:
+      core.flows / snakeAuthorization.code:
+        maxCount: 0
+      core.flows / snakeClient.credentials:
+        maxCount: 0
+      core.flows / snakeDevice.code:
+        maxCount: 0
+  oidc-url-https:
+    message: This OpenID Connect scheme has no `openIdConnectUrl`, or it does not start with https://. Set the https URL of the OpenID Provider discovery document.
+    documentation: |
+      Clients fetch issuer, keys and endpoints from openIdConnectUrl. A2A v1.0 marks it
+      REQUIRED, and OpenID Connect Discovery requires TLS. Over plain HTTP an attacker can
+      substitute signing keys and forge identities. A snake_case `open_id_connect_url` also
+      fails this rule, because clients don't read it.
+    examples:
+      valid: |
+        {"openIdConnectSecurityScheme": {"openIdConnectUrl": "https://id.example.com/.well-known/openid-configuration"}}
+      invalid: |
+        {"openIdConnectSecurityScheme": {"openIdConnectUrl": "http://id.example.com/.well-known/openid-configuration"}}
+    targetClass: core.openIdConnectSecurityScheme
+    propertyConstraints:
+      core.openIdConnectUrl:
+        minCount: 1
+        pattern: "^https://"
+  api-key-not-in-query:
+    message: This API key scheme sends the key in the query string. Set `location` to header (or cookie), because query strings end up in logs, proxies and browser history.
+    documentation: |
+      URLs are logged by gateways, proxies and servers and kept in browser history, so a key in
+      the query string leaks far beyond the agent. Send it in a header instead.
+    examples:
+      valid: |
+        {"apiKeySecurityScheme": {"location": "header", "name": "X-API-Key"}}
+      invalid: |
+        {"apiKeySecurityScheme": {"location": "query", "name": "api_key"}}
+    targetClass: core.apiKeySecurityScheme
+    propertyConstraints:
+      core.location:
+        in: [header, cookie]
+  card-signed:
+    message: Agent Card has no `signatures`. Sign the card (JWS over the JCS-canonicalized card) so clients can verify it was not tampered with.
+    documentation: |
+      A2A v1.0 lets publishers sign the Agent Card with JWS. A signed card lets clients detect
+      a card altered in transit or in a registry, for example one pointing at an attacker's
+      URL. This rule checks presence only; verifying the signature is a runtime concern. This
+      finding is reported on the asset, not on a line of the card.
+    examples:
+      valid: |
+        {"signatures": [{"protected": "eyJhbGciOiJFUzI1NiJ9", "signature": "c2lnbmF0dXJl"}]}
+      invalid: |
+        {"name": "Weather Agent"}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.signatures:
+          minCount: 1
+  card-security-json-camel-case:
+    message: Agent Card uses supported_interfaces, security_schemes, security_requirements or capabilities.extended_agent_card. Rename them to camelCase, because snake_case hides interfaces, schemes and the extended-card flag from clients and from every safety rule.
+    documentation: |
+      A2A v1.0 JSON MUST use camelCase. Anypoint's card schema accepts these snake_case aliases
+      but stores them under different names, so an http interface or a weak scheme behind them
+      passes every other safety rule unseen. This finding is reported on the asset, not on a
+      line of the card.
+    examples:
+      valid: |
+        {"supportedInterfaces": [{"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}]}
+      invalid: |
+        {"supported_interfaces": [{"url": "http://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}]}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / snakeSupported.interfaces:
+          maxCount: 0
+        api.contract / doc.encodes / snakeSecurity.schemes:
+          maxCount: 0
+        api.contract / doc.encodes / snakeSecurity.requirements:
+          maxCount: 0
+        api.contract / doc.encodes / core.capabilities / snakeExtendedAgent.card:
+          maxCount: 0
+  oauth-flow-urls-https:
+    message: An OAuth 2.0 flow endpoint (authorizationUrl, tokenUrl, refreshUrl or deviceAuthorizationUrl) does not start with https://. Serve every authorization server endpoint over TLS.
+    documentation: |
+      Authorization codes, tokens, refresh tokens and client secrets travel to these endpoints.
+      Over plain HTTP anyone on the path can read or replace them. OAuth 2.0 (RFC 6749,
+      section 3.1) requires TLS for the authorization and token endpoints. The implicit and
+      password flows are checked by their own rules.
+    examples:
+      valid: |
+        {"flows": {"authorizationCode": {"authorizationUrl": "https://auth.example.com/authorize", "tokenUrl": "https://auth.example.com/token"}}}
+      invalid: |
+        {"flows": {"authorizationCode": {"authorizationUrl": "https://auth.example.com/authorize", "tokenUrl": "http://auth.example.com/token"}}}
+    targetClass: core.oauth2SecurityScheme
+    propertyConstraints:
+      core.flows / core.authorizationCode / core.authorizationUrl:
+        pattern: "^https://"
+      core.flows / core.authorizationCode / core.tokenUrl:
+        pattern: "^https://"
+      core.flows / core.authorizationCode / core.refreshUrl:
+        pattern: "^https://"
+      core.flows / core.clientCredentials / core.tokenUrl:
+        pattern: "^https://"
+      core.flows / core.clientCredentials / core.refreshUrl:
+        pattern: "^https://"
+      core.flows / core.deviceCode / core.deviceAuthorizationUrl:
+        pattern: "^https://"
+      core.flows / core.deviceCode / core.tokenUrl:
+        pattern: "^https://"
+      core.flows / core.deviceCode / core.refreshUrl:
+        pattern: "^https://"
+  # The two rules below fire on every node of their class: a node can't have both at least one
+  # and at most zero values. Their classes only exist when the card uses the snake_case wrapper.
+  api-key-scheme-json-camel-case:
+    message: A security scheme uses the snake_case wrapper `api_key_security_scheme`. Rename it to `apiKeySecurityScheme`; A2A v1.0 JSON MUST use camelCase, and the alias hides the scheme from api-key-not-in-query.
+    documentation: |
+      A2A v1.0 says the JSON form of the card MUST use camelCase. Anypoint's card schema also
+      accepts the proto-style `api_key_security_scheme` wrapper and does not normalize it, so
+      an API key sent in the query string would pass api-key-not-in-query unseen.
+    examples:
+      valid: |
+        {"securitySchemes": {"key": {"apiKeySecurityScheme": {"location": "header", "name": "X-API-Key"}}}}
+      invalid: |
+        {"securitySchemes": {"key": {"api_key_security_scheme": {"location": "header", "name": "X-API-Key"}}}}
+    targetClass: snakeApiKeySecurity.scheme
+    propertyConstraints:
+      core.name:
+        minCount: 1
+        maxCount: 0
+  oidc-scheme-json-camel-case:
+    message: A security scheme uses the snake_case wrapper `open_id_connect_security_scheme`. Rename it to `openIdConnectSecurityScheme`; A2A v1.0 JSON MUST use camelCase, and the alias hides the scheme from oidc-url-https.
+    documentation: |
+      A2A v1.0 says the JSON form of the card MUST use camelCase. Anypoint's card schema also
+      accepts the proto-style `open_id_connect_security_scheme` wrapper and does not normalize
+      it, so a plain-HTTP discovery URL would pass oidc-url-https unseen.
+    examples:
+      valid: |
+        {"securitySchemes": {"oidc": {"openIdConnectSecurityScheme": {"openIdConnectUrl": "https://id.example.com/.well-known/openid-configuration"}}}}
+      invalid: |
+        {"securitySchemes": {"oidc": {"open_id_connect_security_scheme": {"openIdConnectUrl": "https://id.example.com/.well-known/openid-configuration"}}}}
+    targetClass: snakeOpenIdConnectSecurity.scheme
+    propertyConstraints:
+      core.openIdConnectUrl:
+        minCount: 1
+        maxCount: 0
