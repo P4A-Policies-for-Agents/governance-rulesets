@@ -11,9 +11,9 @@ its own `ruleset.yaml`, `exchange.json`, `fixtures/`, `scripts/` and `CHANGELOG.
 | `mcp-server-usability/` | Checks that MCP tools, resources and prompts are easy for agents to use. | Published (`5843ecb5-…`) |
 | `a2a-agent-card-conformance/` | A2A v1.0 Agent Card REQUIRED-field conformance. Holds the A2A spec and plan. | Local and CI only |
 | `a2a-agent-safety/` | Safety checks for A2A v1.0 Agent Cards. | Local and CI only |
-| `api-ai-readiness-foundations/` | OpenAPI response coverage (Jentic AI Readiness Framework: FC + DXJ). | Under review (`072afceb-…`), published to the Employee Org root BG |
-| `api-ai-readiness-agent-experience/` | OpenAPI descriptions, operationIds, string constraints, error and rate-limit conventions (ARAX + AU). | Under review (`f2cd4127-…`), published to the Employee Org root BG |
-| `api-ai-readiness-trust/` | OpenAPI HTTPS, credentials, auth strength, mutating-operation security, tags, externalDocs (SEC + AID). | Under review (`ea89626b-…`), published to the Employee Org root BG |
+| `api-ai-readiness-foundations/` | OpenAPI response coverage (Jentic AI Readiness Framework: FC + DXJ). | Published (`072afceb-…`) |
+| `api-ai-readiness-agent-experience/` | OpenAPI descriptions, operationIds, string constraints, error and rate-limit conventions (ARAX + AU). | Published (`f2cd4127-…`) |
+| `api-ai-readiness-trust/` | OpenAPI HTTPS, credentials, auth strength, mutating-operation security, tags, externalDocs (SEC + AID). | Published (`ea89626b-…`) |
 
 ## Workflow
 

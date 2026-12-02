@@ -23,26 +23,52 @@ ruleset only reports individual findings.
 | `error-response-uses-problem-json` | Info | A standard error shape lets agents parse failures. Only 4XX and 5XX responses that declare a body are checked. | Return `application/problem+json` (RFC 9457). |
 | `operation-declares-rate-limit-response` | Info | Agents need to know when to back off and retry. | Declare a `429` response. |
 
-## Framework mapping
+## Jentic framework mapping
 
-| Rule | JAIRF signal |
+Derived from the [Jentic API AI Readiness Framework](https://github.com/jentic/api-ai-readiness-framework) (JAIRF), spec version 1.0.0, pinned at commit `30ee65a`. JAIRF is licensed under Apache-2.0 and asks for attribution, which this section provides.
+
+JAIRF is a specification only. It defines **38 signals** in **6 dimensions** and **3 groups**, and has no rule IDs. This ruleset covers the part of the **AIRU** group (AI-Readiness & Agent Experience, and Agent Usability) that can be checked statically on an OpenAPI definition.
+
+### Rule to signal
+
+| Rule | JAIRF signal | What the framework measures |
+| --- | --- | --- |
+| `api-has-description` | `description_coverage` | Descriptive completeness across objects that have a `description` field |
+| `operation-has-description` | `description_coverage` | same |
+| `parameter-has-description` | `description_coverage` | same |
+| `operation-has-summary` | `summary_coverage` | Presence of concise summaries on objects that have a `summary` field |
+| `operation-id-present` | `opid_quality` (coverage) | `operationId` coverage |
+| `operation-id-camel-case` | `opid_quality` (casing) | Casing consistency |
+| `string-schema-constrained` | `type_specificity` | Richness of datatype modelling |
+| `error-response-uses-problem-json` | `error_standardization` | Structured error formats (RFC 9457 / 7807) |
+| `operation-declares-rate-limit-response` | `policy_presence` | SLA, rate-limit or policy metadata |
+
+All nine rules map to signals of the **AI-Readiness & Agent Experience (ARAX)** dimension. No rule maps to an **Agent Usability (AU)** signal yet. Those signals are either deferred or need judgment a ruleset can't provide (see below).
+
+### Interpretations
+
+The framework leaves several terms undefined, so these are choices made here:
+
+- **Casing.** JAIRF rewards one *dominant* casing across the whole document. A ruleset can't measure a dominant style, so this one picks camelCase. Edit the pattern for another convention.
+- **Policy metadata.** JAIRF doesn't define it, so a declared `429 Too Many Requests` response is used.
+- **Strong types.** "Strong" and "weak" types aren't defined, so a string counts as constrained when it has any of `format`, `enum`, `pattern` or `maxLength`.
+- **Severity.** JAIRF scores these as coverage ratios. Per-object findings can't be a ratio, so presence checks report warnings and style checks report info. None is a violation.
+
+### Not covered, and why
+
+| JAIRF signal | Reason |
 | --- | --- |
-| `api-has-description`, `operation-has-description`, `parameter-has-description` | `description_coverage` |
-| `operation-has-summary` | `summary_coverage` |
-| `operation-id-present`, `operation-id-camel-case` | `opid_quality` (coverage, casing) |
-| `string-schema-constrained` | `type_specificity` |
-| `error-response-uses-problem-json` | `error_standardization` |
-| `operation-declares-rate-limit-response` | `policy_presence` |
+| `opid_quality` uniqueness | Deferred. The framework's uniqueness formula is garbled in the spec. |
+| Schema-property descriptions | Deferred. Object-schema properties aren't exposed to rules on plugin 1.1.4. |
+| `pagination`, `hypermedia_support`, `navigation` | Deferred. JAIRF doesn't define how to detect collections or paginated responses. |
+| `intent_legibility`, `distinctiveness`, `tool_calling_alignment`, the intent-aware part of `safety` | Need LLM or embedding judgment. |
+| `complexity_comfort`, `ai_semantic_surface` | Need corpus-level counts or Arazzo inputs. |
 
-Interpretations: the framework leaves several of these terms undefined.
-- **Casing:** JAIRF rewards one *dominant* casing across the document, which a ruleset cannot measure. This ruleset picks camelCase; edit the pattern for another convention.
-- **Policy metadata:** JAIRF does not define it, so the standard 429 response is used.
-- **Strong types:** "strong" and "weak" types are not defined, so a string counts as constrained when it has any of format, enum, pattern or maxLength.
+### What is not reproduced
 
-Not covered here, and why:
-- `opid_quality` uniqueness, schema-property descriptions, `pagination` and `hypermedia_support`/`navigation`: deferred. JAIRF does not define how to detect collections or paginated responses, and these rules were not verified against the AMF model.
-- `intent_legibility`, `distinctiveness`, `tool_calling_alignment`, the intent-aware part of `safety`: need LLM or embedding judgment.
-- `complexity_comfort` and `ai_semantic_surface`: need corpus-level counts or Arazzo inputs.
+The framework's **score**: dimension weights, the harmonic mean, gating caps and readiness levels. A ruleset can report findings but cannot compute them. Use the framework's own scorer for a score.
+
+The sibling rulesets cover the remaining groups: [Foundations](../api-ai-readiness-foundations/) (FDX) and [Trust](../api-ai-readiness-trust/) (TSD).
 
 ## Pairs with
 

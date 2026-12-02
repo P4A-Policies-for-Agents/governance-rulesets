@@ -22,28 +22,62 @@ ruleset only reports individual findings.
 | `operation-has-tags` | Info | Tags let catalogs and tool routers group operations by domain. | Add a domain tag. |
 | `api-has-external-docs` | Info | Agents follow the link for context the definition can't hold. | Add top-level `externalDocs`. |
 
-## Framework mapping
+## Jentic framework mapping
 
-| Rule | JAIRF signal |
+Derived from the [Jentic API AI Readiness Framework](https://github.com/jentic/api-ai-readiness-framework) (JAIRF), spec version 1.0.0, pinned at commit `30ee65a`. JAIRF is licensed under Apache-2.0 and asks for attribution, which this section provides.
+
+JAIRF is a specification only. It defines **38 signals** in **6 dimensions** and **3 groups**, and has no rule IDs. This ruleset covers the part of the **TSD** group (Security, and AI Discoverability) that can be checked statically on an OpenAPI definition.
+
+### Rule to signal
+
+| Rule | JAIRF signal | Dimension | What the framework measures |
+| --- | --- | --- | --- |
+| `server-url-uses-https` | `transport_security` | Security (SEC) | HTTPS for externally exposed hosts |
+| `server-url-no-credentials` | `secret_hygiene` (server URLs only) | SEC | Hardcoded credentials |
+| `mutating-operation-has-security` | `auth_coverage` (HTTP-method part) | SEC | Authentication on sensitive or modifying operations |
+| `http-auth-scheme-not-weak` | `auth_strength` | SEC | Strength of security schemes |
+| `api-key-not-in-query` | `auth_strength` | SEC | same |
+| `oauth-flow-not-deprecated` | `auth_strength` | SEC | same |
+| `operation-has-tags` | `domain_tagging` | AI Discoverability (AID) | Domain or taxonomy classification |
+| `api-has-external-docs` | `registry_signals` (`externalDocs` indicator) | AID | Discovery indicators |
+
+### The `auth_strength` table
+
+JAIRF scores each scheme between 0 and 1 and averages them. This ruleset turns the average into per-scheme findings, flagging every scheme the framework's table scores below 0.5:
+
+| Scheme | Score | Rule |
+| --- | --- | --- |
+| HTTP basic | 0.10 | `http-auth-scheme-not-weak` |
+| API key in the query string | 0.15 | `api-key-not-in-query` |
+| OAuth 1.0, HTTP digest | 0.20 | `http-auth-scheme-not-weak` |
+| scram-sha-1 | 0.25 | `http-auth-scheme-not-weak` |
+| OAuth 2.0 password flow | 0.30 | `oauth-flow-not-deprecated` |
+| OAuth 2.0 implicit flow | 0.35 | `oauth-flow-not-deprecated` |
+| negotiate | 0.35 | `http-auth-scheme-not-weak` |
+| API key in a header or cookie | 0.50 | not flagged |
+
+### Interpretations
+
+The framework doesn't fix these thresholds or rules, so these are choices made here:
+
+- **Internal hosts.** The `transport_security` exclusions are matched on the host name. Hosts flagged `x-internal`, `dev`, `sandbox` or `mock` are still checked.
+- **Sensitive operations.** `auth_coverage` infers sensitivity from the HTTP method, the wording, PII and admin actions. This ruleset uses the method alone.
+- **Severity.** JAIRF treats transport security as a binary check and auth coverage as a heuristic penalty, so those rules are violations. The scheme-strength rules are warnings, and the discoverability rules are info.
+
+### Not covered, and why
+
+| JAIRF signal | Reason |
 | --- | --- |
-| `server-url-uses-https` | `transport_security` |
-| `server-url-no-credentials` | `secret_hygiene` (server URLs only) |
-| `mutating-operation-has-security` | `auth_coverage` (HTTP-method part) |
-| `http-auth-scheme-not-weak`, `api-key-not-in-query`, `oauth-flow-not-deprecated` | `auth_strength`: every entry scored below 0.5 |
-| `operation-has-tags` | `domain_tagging` |
-| `api-has-external-docs` | `registry_signals` (externalDocs indicator) |
+| `secret_hygiene` beyond server URLs | Secrets in examples, defaults and descriptions need a secret scanner. |
+| `sensitive_handling` (PII), `owasp_posture` | Need PII detection or external tooling. |
+| `registry_signals`: llms.txt, APIs.json, MCP | These live outside the definition. |
+| `descriptive_richness`, `intent_phrasing`, `workflow_context` | Need LLM judgment or Arazzo inputs. |
 
-Interpretations: the framework does not fix these thresholds or rules, so these are choices made here.
-- **Weak schemes:** `auth_strength` is an average of scheme scores. This ruleset turns it into per-scheme findings, flagging every scheme the table scores below 0.5.
-- **Internal hosts:** the `transport_security` exclusions are matched on the host name. Hosts flagged `x-internal`, `dev`, `sandbox` or `mock` are still checked.
-- **Sensitive operations:** `auth_coverage` infers them from the HTTP method, the wording, PII and admin actions. This ruleset uses the method alone.
+### What is not reproduced
 
-Not covered here, and why:
-- `secret_hygiene` beyond server URLs: secrets in examples, defaults and descriptions need a secret scanner.
-- `sensitive_handling` (PII), `owasp_posture`: these need PII detection or external tooling.
-- The `registry_signals` indicators llms.txt, APIs.json and MCP: they live outside the definition.
-- `descriptive_richness`, `intent_phrasing`, `workflow_context`: these need LLM judgment or Arazzo inputs.
-- The framework's SEC gating tables disagree with each other (HTTP ×0.8 in one, ×0.5 in another). Gates are not reproduced.
+The framework's **score**: dimension weights, the harmonic mean, gating caps and readiness levels. A ruleset can report findings but cannot compute them. The framework's SEC gating tables also disagree with each other (HTTP ×0.8 in one, ×0.5 in another), so the gates aren't reproduced even approximately.
+
+The sibling rulesets cover the remaining groups: [Foundations](../api-ai-readiness-foundations/) (FDX) and [Agent Experience](../api-ai-readiness-agent-experience/) (AIRU).
 
 ## Pairs with
 
