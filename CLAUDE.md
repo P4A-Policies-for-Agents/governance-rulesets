@@ -20,6 +20,17 @@ its Exchange asset id. They are submitted to the P4A catalog. Each folder is a s
 - Bump `version` in the folder's `exchange.json` for every rule change. Exchange versions are immutable.
   Each folder versions independently.
 
+## Commands
+
+```bash
+cd mcp-server-safety && scripts/check.sh          # also mcp-server-usability
+cd a2a-agent-safety && ANYPOINT_CLI=~/.cache/p4a-a2a-cli/node_modules/.bin/anypoint-cli-v4 scripts/check.sh   # also a2a-agent-card-conformance
+```
+
+`check.sh` runs validate-authoring plus every fixture, and takes a few minutes per folder.
+`scripts/publish-examples.sh` and `cleanup-examples.sh` publish and remove **fixture assets** in a
+business group for hosted testing. They don't publish the ruleset. Run them only with explicit approval.
+
 ## Repo conventions
 
 - Commit from the repo root, not from inside a folder. Commit only the folder you changed when possible.
