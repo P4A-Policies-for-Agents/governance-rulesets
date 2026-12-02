@@ -1,0 +1,7 @@
+{
+  "main": "ruleset.yaml",
+  "name": "API AI Readiness Trust",
+  "description": "HTTPS, credential, auth-strength, mutating-operation security, tagging and external-docs checks for OpenAPI 3.x definitions, derived from the Jentic API AI Readiness Framework (Security and AI Discoverability signals). Findings only; not a readiness score.",
+  "assetId": "api-ai-readiness-trust",
+  "version": "1.0.0"
+}

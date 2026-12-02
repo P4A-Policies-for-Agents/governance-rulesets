@@ -1,0 +1,7 @@
+{
+  "main": "ruleset.yaml",
+  "name": "API AI Readiness Agent Experience",
+  "description": "Description, operationId, type-specificity, error-format and rate-limit checks for OpenAPI 3.x definitions, derived from the Jentic API AI Readiness Framework (AI-Readiness & Agent Experience and Agent Usability signals). Findings only; not a readiness score.",
+  "assetId": "api-ai-readiness-agent-experience",
+  "version": "1.0.0"
+}

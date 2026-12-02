@@ -1,0 +1,39 @@
+openapi: 3.0.3
+info:
+  title: Pet API
+  version: 1.0.0
+  description: Manage pets in a store. Every operation is described so AI agents can choose it.
+servers:
+  - url: https://pets.example.com/v1
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      summary: List pets
+      description: Returns pets, newest first.
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            maximum: 100
+      responses:
+        '200':
+          description: A page of pets.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  maxLength: 64
+        '429':
+          description: Too many requests.
+          content:
+            application/problem+json:
+              schema:
+                type: object
+                properties:
+                  title:
+                    type: string
+                    maxLength: 200

@@ -1,0 +1,157 @@
+#%Validation Profile 1.0
+profile: API AI Readiness Trust
+description: >-
+  Trust checks for OpenAPI definitions, derived from the Security and AI Discoverability signals
+  of the Jentic API AI Readiness Framework (https://github.com/jentic/api-ai-readiness-framework,
+  pinned at 30ee65a): public servers use HTTPS without embedded credentials, state-changing
+  operations require authentication, security schemes avoid the weakest options, operations are
+  tagged, and the API links external documentation. Reports findings only. It does not compute
+  the framework's score, weights, gates or levels. Pairs with API AI Readiness Foundations and
+  API AI Readiness Agent Experience.
+violation:
+  - server-url-uses-https
+  - server-url-no-credentials
+  - mutating-operation-has-security
+warning:
+  - http-auth-scheme-not-weak
+  - api-key-not-in-query
+  - oauth-flow-not-deprecated
+info:
+  - operation-has-tags
+  - api-has-external-docs
+validations:
+  server-url-uses-https:
+    message: This server URL does not use https://. Serve public endpoints over TLS. Plain http is accepted only for localhost, 127.0.0.x and .internal, .local or .cluster hosts.
+    documentation: |
+      Jentic's transport_security signal requires HTTPS for externally exposed hosts. Agents send
+      tokens and user data to these URLs, and over plain HTTP anyone on the path can read or
+      change them. Following the framework, localhost, 127.0.0.x and service-mesh hosts
+      (.internal, .local, .cluster) are excluded, as are relative URLs. A templated scheme such as
+      `{scheme}://` is reported because the default can't be checked.
+    examples:
+      valid: |
+        servers: [{"url": "https://pets.example.com/v1"}, {"url": "http://localhost:8080/v1"}]
+      invalid: |
+        servers: [{"url": "http://pets.example.com/v1"}]
+    targetClass: apiContract.Server
+    propertyConstraints:
+      core.urlTemplate:
+        pattern: '^(https://|/|http://(localhost|127\.0\.0\.[0-9]{1,3}|[^/:@]+\.(internal|local|cluster))([:/]|$))'
+  server-url-no-credentials:
+    message: This server URL embeds credentials (user:password@host). Remove them and declare a security scheme instead.
+    documentation: |
+      Jentic's secret_hygiene signal penalizes hardcoded credentials. Credentials in a server URL
+      are published with the API definition, copied into generated clients and agent tools, and
+      logged by proxies. This rule covers server URLs only; secrets in examples or defaults are
+      not detected.
+    examples:
+      valid: |
+        servers: [{"url": "https://pets.example.com/v1"}]
+      invalid: |
+        servers: [{"url": "https://svc:s3cret@pets.example.com/v1"}]
+    targetClass: apiContract.Server
+    propertyConstraints:
+      core.urlTemplate:
+        pattern: '^([^@]*|[^/]*//[^/@]*(/.*)?)$'
+  mutating-operation-has-security:
+    message: "This POST, PUT, PATCH or DELETE operation has no security requirement. Declare one at the top level or on the operation, and don't override it with `security: []`."
+    documentation: |
+      Jentic's auth_coverage signal expects state-changing operations to require authentication.
+      An agent that can create, change or delete data without credentials can be abused by
+      anyone who reaches the API. Top-level `security` applies to every operation unless the
+      operation overrides it, and `security: []` removes it. The framework also infers
+      sensitivity from wording and data (PII, admin actions); this rule checks the HTTP method
+      only. If the operation really is public, accept this finding or exempt the API.
+    examples:
+      valid: |
+        security: [{"bearerJwt": []}]
+        paths: {"/adoptions": {"post": {"responses": {"201": {"description": "Created."}}}}}
+      invalid: |
+        paths: {"/adoptions": {"post": {"security": [], "responses": {"201": {"description": "Created."}}}}}
+    targetClass: apiContract.Operation
+    if:
+      propertyConstraints:
+        apiContract.method:
+          in: [post, put, patch, delete]
+    then:
+      propertyConstraints:
+        security.security:
+          minCount: 1
+  http-auth-scheme-not-weak:
+    message: This HTTP security scheme uses basic, digest, oauth (OAuth 1.0), scram-sha-1 or negotiate. Move to bearer tokens (preferably JWT), OAuth 2.0 or OpenID Connect.
+    documentation: |
+      Jentic's auth_strength table rates these HTTP schemes below 0.5: basic (0.10) sends a
+      reusable password with every call, OAuth 1.0 and digest (0.20) are outdated, scram-sha-1
+      (0.25) relies on SHA-1, and negotiate (0.35) is a legacy Kerberos/NTLM scheme. Common
+      casings (basic, Basic, BASIC) are matched; unusual casings are not.
+    examples:
+      valid: |
+        bearerJwt: {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}
+      invalid: |
+        basicAuth: {"type": "http", "scheme": "basic"}
+    targetClass: security.HttpSettings
+    not:
+      propertyConstraints:
+        security.scheme:
+          in: [basic, Basic, BASIC, digest, Digest, DIGEST, oauth, OAuth, OAUTH, scram-sha-1, SCRAM-SHA-1, negotiate, Negotiate, NEGOTIATE]
+  api-key-not-in-query:
+    message: This API key scheme sends the key in the query string. Set `in` to header (or cookie), because query strings end up in logs, proxies and browser history.
+    documentation: |
+      Jentic's auth_strength table rates an API key in the query string at 0.15, against 0.50
+      for a header or cookie. URLs are logged by gateways, proxies and servers, so a key in the
+      query string leaks far beyond the agent.
+    examples:
+      valid: |
+        partnerKey: {"type": "apiKey", "in": "header", "name": "X-Partner-Key"}
+      invalid: |
+        partnerKey: {"type": "apiKey", "in": "query", "name": "api_key"}
+    targetClass: security.ApiKeySettings
+    propertyConstraints:
+      security.in:
+        pattern: '^(header|cookie)$'
+  oauth-flow-not-deprecated:
+    message: This OAuth 2.0 scheme declares the implicit or password flow, which are deprecated. Use authorizationCode (with PKCE) or clientCredentials.
+    documentation: |
+      Jentic's auth_strength table rates the password flow at 0.30 and the implicit flow at 0.35.
+      The password flow hands the user's password to the client, and the implicit flow returns
+      tokens in browser redirects. OAuth 2.0 Security Best Current Practice deprecates both.
+      Scope lists in security requirements create unnamed flows, which this rule skips.
+    examples:
+      valid: |
+        flows: {"authorizationCode": {"authorizationUrl": "https://auth.example.com/authorize", "tokenUrl": "https://auth.example.com/token", "scopes": {}}}
+      invalid: |
+        flows: {"implicit": {"authorizationUrl": "https://auth.example.com/authorize", "scopes": {}}}
+    targetClass: security.OAuth2Flow
+    propertyConstraints:
+      security.flow:
+        pattern: '^(authorizationCode|clientCredentials)$'
+  operation-has-tags:
+    message: This operation has no `tags`. Tag it with the business domain it belongs to, such as "pets" or "billing".
+    documentation: |
+      Jentic's domain_tagging signal counts operations classified by domain. Tags let catalogs and
+      agent tool routers group operations and pick the right subset for a task.
+    examples:
+      valid: |
+        get: {"operationId": "listPets", "tags": ["pets"]}
+      invalid: |
+        get: {"operationId": "listPets"}
+    targetClass: apiContract.Operation
+    propertyConstraints:
+      apiContract.tag:
+        minCount: 1
+  api-has-external-docs:
+    message: The API has no `externalDocs`. Link the guide that explains authentication, workflows and limits.
+    documentation: |
+      Jentic's registry_signals signal looks for discovery indicators, one of which is
+      externalDocs. Agents and catalogs follow the link for context the definition can't hold.
+      The other indicators (llms.txt, APIs.json, MCP) live outside the definition and are not
+      checked.
+    examples:
+      valid: |
+        externalDocs: {"description": "Integration guide", "url": "https://docs.example.com/pets"}
+      invalid: |
+        info: {"title": "Pet Adoption API", "version": "1.0.0"}
+    targetClass: apiContract.WebAPI
+    propertyConstraints:
+      core.documentation:
+        minCount: 1

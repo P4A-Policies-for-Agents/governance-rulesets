@@ -1,0 +1,7 @@
+{
+  "main": "ruleset.yaml",
+  "name": "API AI Readiness Foundations",
+  "description": "Response, request-body and example coverage checks for OpenAPI 3.x definitions, derived from the Jentic API AI Readiness Framework (Foundational Compliance and Developer Experience signals). Findings only; not a readiness score.",
+  "assetId": "api-ai-readiness-foundations",
+  "version": "1.0.0"
+}

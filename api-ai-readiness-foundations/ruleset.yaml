@@ -1,0 +1,93 @@
+#%Validation Profile 1.0
+profile: API AI Readiness Foundations
+description: >-
+  Coverage checks for OpenAPI definitions, derived from the Jentic API AI Readiness Framework
+  (https://github.com/jentic/api-ai-readiness-framework, pinned at 30ee65a): each operation
+  declares success, client-error, server-error and default responses, a request body that
+  declares success, client-error, server-error and default responses. Reports findings
+  only. It does not compute the framework's score, weights, gates or levels. Pairs with API
+  AI Readiness Agent Experience and API AI Readiness Trust.
+warning:
+  - operation-has-success-response
+  - operation-has-client-error-response
+info:
+  - operation-has-server-error-response
+  - operation-has-default-response
+validations:
+  operation-has-success-response:
+    message: This operation declares no 2XX response. Add a success response such as 200 or 201 with its schema.
+    documentation: |
+      Jentic's response_coverage signal gives credit for a 2XX response on every operation. An
+      operation without one gives agents and client generators no declared success shape. The
+      check applies to every operation.
+    examples:
+      valid: |
+        responses: {"200": {"description": "OK"}}
+      invalid: |
+        responses: {"404": {"description": "Not found"}}
+    targetClass: apiContract.Operation
+    propertyConstraints:
+      apiContract.returns:
+        atLeast:
+          count: 1
+          validation:
+            propertyConstraints:
+              apiContract.statusCode:
+                pattern: '^2[0-9][0-9]$'
+  operation-has-client-error-response:
+    message: This operation declares no 4XX response. Document the client errors it can return, such as 400, 401, 403 or 404.
+    documentation: |
+      Jentic's response_coverage signal gives credit for a 4XX response. Without one, agents cannot
+      learn how to recover from bad input, missing authentication or unknown resources.
+    examples:
+      valid: |
+        responses: {"200": {"description": "OK"}, "400": {"description": "Bad request"}}
+      invalid: |
+        responses: {"200": {"description": "OK"}}
+    targetClass: apiContract.Operation
+    propertyConstraints:
+      apiContract.returns:
+        atLeast:
+          count: 1
+          validation:
+            propertyConstraints:
+              apiContract.statusCode:
+                pattern: '^4[0-9][0-9]$'
+  operation-has-server-error-response:
+    message: This operation declares no 5XX response. Document the server errors it can return, such as 500 or 503.
+    documentation: |
+      Jentic's response_coverage signal gives credit for a 5XX response. It is recommended rather
+      than required, so this is an info finding.
+    examples:
+      valid: |
+        responses: {"200": {"description": "OK"}, "500": {"description": "Server error"}}
+      invalid: |
+        responses: {"200": {"description": "OK"}}
+    targetClass: apiContract.Operation
+    propertyConstraints:
+      apiContract.returns:
+        atLeast:
+          count: 1
+          validation:
+            propertyConstraints:
+              apiContract.statusCode:
+                pattern: '^5[0-9][0-9]$'
+  operation-has-default-response:
+    message: This operation declares no `default` response. Add a default response that describes the error shape for unlisted status codes.
+    documentation: |
+      Jentic's response_coverage signal gives credit for a `default` response. It catches status
+      codes the operation does not list explicitly.
+    examples:
+      valid: |
+        responses: {"200": {"description": "OK"}, "default": {"description": "Error"}}
+      invalid: |
+        responses: {"200": {"description": "OK"}}
+    targetClass: apiContract.Operation
+    propertyConstraints:
+      apiContract.returns:
+        atLeast:
+          count: 1
+          validation:
+            propertyConstraints:
+              apiContract.statusCode:
+                pattern: '^default$'

@@ -1,0 +1,56 @@
+openapi: 3.0.3
+info:
+  title: Pet Adoption API
+  version: 1.0.0
+  description: List pets and file adoption requests.
+externalDocs:
+  description: Integration guide
+  url: https://docs.example.com/pets
+servers:
+  - url: https://pets.example.com/v1
+  - url: http://localhost:8080/v1
+    description: Local development
+security:
+  - bearerJwt: []
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      summary: List pets
+      tags: [pets]
+      responses:
+        '200':
+          description: Pets.
+  /adoptions:
+    post:
+      operationId: createAdoption
+      summary: Request an adoption
+      tags: [adoptions]
+      security:
+        - oauth: [adoptions:write]
+        - partnerKey: []
+      responses:
+        '201':
+          description: Adoption requested.
+components:
+  securitySchemes:
+    bearerJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    partnerKey:
+      type: apiKey
+      in: header
+      name: X-Partner-Key
+    oauth:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.example.com/authorize
+          tokenUrl: https://auth.example.com/token
+          scopes:
+            adoptions:write: File adoption requests.
+        password:
+          tokenUrl: https://auth.example.com/token
+          scopes:
+            adoptions:write: File adoption requests.
