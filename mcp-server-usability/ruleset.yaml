@@ -1,0 +1,207 @@
+#%Validation Profile 1.0
+profile: MCP Server Usability
+description: >-
+  Usability checks for MCP server manifests: tools have consistent names, real descriptions
+  and declared outputs, and resources, prompts and prompt arguments are described, so agents
+  can choose and call them correctly. Pairs with MCP Server Safety and with MuleSoft's
+  Agent Network Best Practices (transport and protocol version).
+prefixes:
+  mcp: http://anypoint.com/vocabs/mcp#
+violation:
+  - tool-description-required
+warning:
+  - tool-name-format
+  - tool-description-substantive
+  - resource-described
+  - prompt-described
+  - prompt-argument-described
+  - server-declares-capabilities
+info:
+  - tool-output-schema-declared
+validations:
+  tool-description-required:
+    message: The tool has no description. Add one that tells an agent what the tool does and when to call it.
+    documentation: |
+      A model chooses tools almost entirely from their descriptions. A tool without one is
+      invisible to tool selection at best, and called for the wrong job at worst. The
+      description is the tool's contract with the agent: what it does, when to use it, and
+      what it returns.
+    examples:
+      valid: |
+        tools:
+          - name: get_weather
+            description: Gets the current weather for a city.
+      invalid: |
+        tools:
+          - name: get_weather
+    targetClass: mcp.Tool
+    propertyConstraints:
+      mcp.description:
+        minCount: 1
+        minLength: 1
+  tool-name-format:
+    message: The tool name is not lower snake_case. Rename it to start with a lowercase letter and use only lowercase letters, digits and underscores (at most 64 characters).
+    documentation: |
+      Tool names are identifiers that models emit verbatim in tool calls, and many clients and
+      LLM APIs restrict them (64 characters, a limited character set). Lower snake_case avoids
+      rejected calls, keeps names stable when gateways merge tools from several servers, and
+      matches the convention most MCP servers use.
+    examples:
+      valid: |
+        tools:
+          - name: get_weather
+      invalid: |
+        tools:
+          - name: GetWeather
+    targetClass: mcp.Tool
+    propertyConstraints:
+      mcp.name:
+        pattern: "^[a-z][a-z0-9_]{0,63}$"
+  tool-description-substantive:
+    message: The tool description is shorter than 20 characters. Expand it to say what the tool does and when an agent should call it.
+    documentation: |
+      One-word descriptions ("Weather.", "Search") give a model nothing to choose between
+      similar tools. Twenty characters is a deliberately low floor: enough for a verb, an
+      object and a qualifier. Missing descriptions are reported by tool-description-required,
+      not by this rule.
+    examples:
+      valid: |
+        tools:
+          - name: get_weather
+            description: Gets the current weather for a city.
+      invalid: |
+        tools:
+          - name: get_weather
+            description: Weather.
+    targetClass: mcp.Tool
+    propertyConstraints:
+      mcp.description:
+        minLength: 20
+  resource-described:
+    message: The resource is missing a description or a mimeType. Add both so agents know what the resource contains and how to read it.
+    documentation: |
+      Agents list resources and decide which to read from their descriptions, and they need
+      the mimeType to parse what comes back. A resource without either is effectively
+      undiscoverable, or is read and then misinterpreted.
+    examples:
+      valid: |
+        resources:
+          - uri: weather://cities
+            name: cities
+            description: List of supported cities.
+            mimeType: application/json
+      invalid: |
+        resources:
+          - uri: weather://cities
+            name: cities
+    targetClass: mcp.Resource
+    propertyConstraints:
+      mcp.description:
+        minCount: 1
+        minLength: 1
+      mcp.mimeType:
+        minCount: 1
+        minLength: 1
+  prompt-described:
+    message: The prompt has no description. Add one that says what the prompt produces and when to use it.
+    documentation: |
+      Prompts are surfaced to users and agents as reusable templates. Without a description,
+      a client can only show the prompt's name, and nobody can tell what it does without running it.
+    examples:
+      valid: |
+        prompts:
+          - name: weather_report
+            description: Writes a short weather report for a city.
+      invalid: |
+        prompts:
+          - name: weather_report
+    targetClass: mcp.Prompt
+    propertyConstraints:
+      mcp.description:
+        minCount: 1
+        minLength: 1
+  prompt-argument-described:
+    message: A prompt argument has no description. Describe every argument so users and agents know what value to supply.
+    documentation: |
+      Clients render prompt arguments as a form, and agents fill them in from context.
+      An argument with only a name ("text", "id") leaves both guessing at format and meaning.
+      Prompts without arguments are not affected by this rule.
+    examples:
+      valid: |
+        prompts:
+          - name: weather_report
+            description: Writes a short weather report for a city.
+            arguments:
+              - name: location
+                description: City name
+      invalid: |
+        prompts:
+          - name: weather_report
+            description: Writes a short weather report for a city.
+            arguments:
+              - name: location
+    targetClass: mcp.Prompt
+    propertyConstraints:
+      mcp.arguments:
+        nested:
+          propertyConstraints:
+            mcp.description:
+              minCount: 1
+              minLength: 1
+  tool-output-schema-declared:
+    message: The tool declares no outputSchema. Add one so agents and gateways know the shape of its structured result.
+    documentation: |
+      Since MCP 2025-06-18, tools can declare an outputSchema for their structuredContent.
+      With it, agents can chain tool results without guessing their shape, and gateways can
+      validate or redact responses. It is optional in the protocol, so this is informational:
+      prefer it for any tool that returns data rather than prose.
+    examples:
+      valid: |
+        tools:
+          - name: get_weather
+            outputSchema:
+              type: object
+              properties:
+                temperatureC: { type: number }
+      invalid: |
+        tools:
+          - name: get_weather
+    targetClass: mcp.Tool
+    propertyConstraints:
+      mcp.outputSchema:
+        minCount: 1
+  server-declares-capabilities:
+    message: The MCP manifest declares no tools, resources or prompts. Attach an mcp-metadata.json that lists what the server exposes.
+    documentation: |
+      Agents, gateways and this ruleset learn what a server offers only from its manifest.
+      Exchange accepts an MCP asset without an mcp-metadata.json and stores a stub with just
+      the transport, so the asset looks valid while describing nothing, and every other rule
+      in this ruleset has nothing to check. A server that exposes only resources or only
+      prompts passes.
+    examples:
+      valid: |
+        tools:
+          - name: get_weather
+            description: Gets the current weather for a city.
+      invalid: |
+        transport:
+          kind: streamableHttp
+          path: /mcp
+    # Plugin 1.1.x types the manifest root as core:encodes, not mcp:Server (README "Known authoring error").
+    targetClass: core.encodes
+    # A2A cards share the core.encodes class; transport is required in MCP manifests and absent from cards.
+    if:
+      propertyConstraints:
+        core.transport:
+          minCount: 1
+    then:
+      or:
+        - propertyConstraints:
+            core.tools:
+              minCount: 1
+        - propertyConstraints:
+            core.resources:
+              minCount: 1
+        - propertyConstraints:
+            core.prompts:
+              minCount: 1
