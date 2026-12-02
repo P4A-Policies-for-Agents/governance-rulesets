@@ -1,0 +1,138 @@
+#%Validation Profile 1.0
+profile: MCP Server Safety
+description: >-
+  Safety checks for MCP server manifests: the server declares how clients authenticate,
+  every tool declares its side effects and whether it reaches outside systems, and tool
+  inputs reject undeclared fields. Pairs with MCP Server Usability and with MuleSoft's
+  Agent Network Best Practices (transport and protocol version).
+prefixes:
+  mcp: http://anypoint.com/vocabs/mcp#
+violation:
+  - server-auth-declared
+  - tool-side-effect-hint-declared
+warning:
+  - tool-open-world-hint-declared
+  - tool-input-closed
+validations:
+  server-auth-declared:
+    message: The MCP server declares no security scheme. Add at least one entry under securitySchemes (for example an HTTP bearer or OAuth 2.0 scheme).
+    documentation: |
+      Agents and gateways decide how to call a server from its manifest. A server that declares
+      no security scheme is either open to anyone or protected in a way clients cannot discover,
+      and both lead to unauthenticated tool calls or failed connections. Declare every scheme the
+      server accepts so gateways can enforce it and agents can obtain the right credentials.
+      Note: an empty securitySchemes map ({}) is not detected; see the README.
+    examples:
+      valid: |
+        securitySchemes:
+          bearer:
+            type: http
+            scheme: bearer
+      invalid: |
+        tools:
+          - name: get_weather
+        # no securitySchemes
+    # Plugin 1.1.x types the manifest root as core:encodes, not mcp:Server (README "Known authoring error").
+    targetClass: core.encodes
+    # A2A cards share the core.encodes class; transport is required in MCP manifests and absent from cards.
+    if:
+      propertyConstraints:
+        core.transport:
+          minCount: 1
+    then:
+      propertyConstraints:
+        core.securitySchemes:
+          minCount: 1
+  tool-side-effect-hint-declared:
+    message: The tool does not declare its side effects. Set annotations.readOnlyHint (true for read-only tools) or annotations.destructiveHint (true or false for tools that change state).
+    documentation: |
+      MCP clients and gateways use tool annotations to decide whether a call needs human
+      confirmation, can be retried, or may run unattended. When neither readOnlyHint nor
+      destructiveHint is set, clients must assume the worst (MCP's defaults are "not read-only"
+      and "destructive"), or worse, guess. Declaring one explicitly lets safe tools run
+      without prompts and makes destructive tools visible to approval policies.
+    examples:
+      valid: |
+        tools:
+          - name: get_weather
+            annotations:
+              readOnlyHint: true
+          - name: set_alert_threshold
+            annotations:
+              destructiveHint: false
+      invalid: |
+        tools:
+          - name: delete_city
+            annotations:
+              title: Delete city
+    targetClass: mcp.Tool
+    propertyConstraints:
+      mcp.annotations:
+        minCount: 1
+        nested:
+          or:
+            - propertyConstraints:
+                mcp.readOnlyHint:
+                  minCount: 1
+            - propertyConstraints:
+                mcp.destructiveHint:
+                  minCount: 1
+  tool-open-world-hint-declared:
+    message: The tool does not say whether it reaches outside systems. Set annotations.openWorldHint (true if it talks to the internet or third-party services, false if it only touches the server's own data).
+    documentation: |
+      openWorldHint tells clients whether a tool's effects stay inside a closed domain or reach
+      an open one (web search, email, third-party APIs). Gateways and agents use it to apply
+      stricter data-loss and prompt-injection controls to open-world tools, whose inputs and
+      outputs can carry untrusted content. MCP defaults it to true when it is absent, so tools
+      that only touch local data are over-restricted, and how every tool is treated rests on a
+      default instead of on what its author declared.
+      This rule only checks tools that have an annotations object; tools without one are
+      reported by tool-side-effect-hint-declared.
+    examples:
+      valid: |
+        tools:
+          - name: get_weather
+            annotations:
+              readOnlyHint: true
+              openWorldHint: true
+      invalid: |
+        tools:
+          - name: get_weather
+            annotations:
+              readOnlyHint: true
+    targetClass: mcp.Tool
+    propertyConstraints:
+      mcp.annotations:
+        nested:
+          propertyConstraints:
+            mcp.openWorldHint:
+              minCount: 1
+  tool-input-closed:
+    message: The tool's input schema accepts undeclared fields. Set additionalProperties to false in inputSchema.
+    documentation: |
+      A tool input schema that allows additional properties lets a model (or an injected prompt)
+      send fields the server never declared. Servers that pass arguments through to downstream
+      APIs can then be steered into behavior the tool's contract does not describe, and gateways
+      cannot validate what they cannot see. additionalProperties: false makes the declared schema
+      the whole contract. This rule reports a missing additionalProperties as well as true.
+    examples:
+      valid: |
+        tools:
+          - name: get_weather
+            inputSchema:
+              type: object
+              additionalProperties: false
+              properties:
+                location: { type: string }
+      invalid: |
+        tools:
+          - name: get_weather
+            inputSchema:
+              type: object
+              properties:
+                location: { type: string }
+    targetClass: mcp.ToolInputSchema
+    propertyConstraints:
+      mcp.additionalProperties:
+        minCount: 1
+        in: [false]
