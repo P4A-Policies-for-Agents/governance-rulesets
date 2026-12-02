@@ -62,6 +62,7 @@ business group for hosted testing. They don't publish the ruleset. Run them only
 
 ## A2A v1 gotchas (plugin 1.1.4 or later)
 
+- **Hosted governance can't see the card.** For `type=agent` assets it validates `agent-metadata.json` (`{platform, protocol}`), not the Agent Card (probed 2026-10-09). The card rules then false-positive or stay inert, so these two rulesets are local and CI only. Don't submit them to P4A.
 - `classifier: a2a-v1-card` is only parsed by plugin ≥ 1.1.4. The global CLI is too old. Use the pinned install in
   either A2A folder's README "Development" section and set `ANYPOINT_CLI`.
 - The card is a generic graph. Fields are `core.<jsonName>`, and each nested object's class is
