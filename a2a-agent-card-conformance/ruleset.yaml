@@ -1,0 +1,473 @@
+#%Validation Profile 1.0
+profile: A2A Agent Card Conformance
+description: >-
+  Enforces the A2A v1.0 REQUIRED fields that Anypoint's agent card schema does not enforce, on
+  the card itself and on its provider, interfaces, skills and signatures: card identity,
+  interfaces, input and output modes, skills, provider, signatures, and camelCase JSON.
+  Required fields inside security schemes, OAuth flows and extensions are not checked. Applies to Exchange assets
+  with classifier a2a-v1-card. Pairs with A2A Agent Safety.
+prefixes:
+  api: http://anypoint.com/vocabs/api#
+  catalog: http://anypoint.com/vocabs/digital-repository#
+  # snake_case aliases (camelCase rules). Compact IRIs can't contain `_`, so each prefix's
+  # namespace ends with the alias's leading words: snakeIcon.url is core#icon_url.
+  snakeDefaultInput: http://a.ml/vocabularies/core#default_input_
+  snakeDefaultOutput: http://a.ml/vocabularies/core#default_output_
+  snakeDocumentation: http://a.ml/vocabularies/core#documentation_
+  snakeExtendedAgent: http://a.ml/vocabularies/core#extended_agent_
+  snakeIcon: http://a.ml/vocabularies/core#icon_
+  snakeInput: http://a.ml/vocabularies/core#input_
+  snakeOutput: http://a.ml/vocabularies/core#output_
+  snakeProtocol: http://a.ml/vocabularies/core#protocol_
+  snakePush: http://a.ml/vocabularies/core#push_
+  snakeSecurity: http://a.ml/vocabularies/core#security_
+  snakeSupported: http://a.ml/vocabularies/core#supported_
+violation:
+  - card-capabilities-required
+  - card-default-input-modes-required
+  - card-default-output-modes-required
+  - card-description-required
+  - card-json-camel-case
+  - card-name-required
+  - card-skills-required
+  - card-supported-interfaces-required
+  - card-version-required
+  - interface-json-camel-case
+  - interface-protocol-binding-required
+  - interface-protocol-version-required
+  - interface-url-required
+  - provider-complete
+  - signature-complete
+  - skill-description-required
+  - skill-id-required
+  - skill-json-camel-case
+  - skill-name-required
+  - skill-tags-required
+warning:
+  - interface-protocol-binding-known
+  - interface-protocol-version-format
+validations:
+  card-name-required:
+    message: Agent Card has no `name`, or it is empty. Set `name` to a human-readable agent name (A2A v1.0 marks AgentCard.name REQUIRED).
+    documentation: |
+      Clients and registries show `name` to people choosing an agent. A2A v1.0 marks
+      AgentCard.name REQUIRED, but Anypoint's agent card schema does not enforce it, so a
+      card without a name publishes cleanly. This finding is reported on the asset, not on a
+      line of the card.
+    examples:
+      valid: |
+        {"name": "Weather Agent", "description": "Answers weather questions.", "version": "1.0.0"}
+      invalid: |
+        {"description": "Answers weather questions.", "version": "1.0.0"}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.name:
+          minCount: 1
+          minLength: 1
+  card-description-required:
+    message: Agent Card has no `description`, or it is empty. Describe what the agent does in one or two sentences (A2A v1.0 marks AgentCard.description REQUIRED).
+    documentation: |
+      Clients, registries and routing agents read `description` to decide whether this agent
+      can handle a task. A2A v1.0 marks AgentCard.description REQUIRED. This finding is
+      reported on the asset, not on a line of the card.
+    examples:
+      valid: |
+        {"name": "Weather Agent", "description": "Answers weather questions for a city."}
+      invalid: |
+        {"name": "Weather Agent", "description": ""}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.description:
+          minCount: 1
+          minLength: 1
+  card-version-required:
+    message: Agent Card has no `version`, or it is empty. Set `version` to the agent's own version, for example 1.0.0 (A2A v1.0 marks AgentCard.version REQUIRED).
+    documentation: |
+      `version` is the agent's version, not the protocol's. Clients and caches use it to tell
+      card revisions apart. A2A v1.0 marks AgentCard.version REQUIRED. This finding is
+      reported on the asset, not on a line of the card.
+    examples:
+      valid: |
+        {"name": "Weather Agent", "version": "1.0.0"}
+      invalid: |
+        {"name": "Weather Agent"}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.version:
+          minCount: 1
+          minLength: 1
+  card-capabilities-required:
+    message: Agent Card has no `capabilities` object. Add `capabilities` and declare streaming, pushNotifications and extendedAgentCard as they apply (A2A v1.0 marks AgentCard.capabilities REQUIRED).
+    documentation: |
+      Clients read `capabilities` to know whether they may stream, register push
+      notifications, or fetch an extended card. Without it they must guess. A2A v1.0 marks
+      AgentCard.capabilities REQUIRED. This finding is reported on the asset, not on a line of
+      the card.
+    examples:
+      valid: |
+        {"capabilities": {"streaming": true, "pushNotifications": false}}
+      invalid: |
+        {"name": "Weather Agent"}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.capabilities:
+          minCount: 1
+  card-supported-interfaces-required:
+    message: Agent Card has no `supportedInterfaces`, or the list is empty. Declare at least one AgentInterface with url, protocolBinding and protocolVersion (A2A v1.0 marks AgentCard.supportedInterfaces REQUIRED).
+    documentation: |
+      `supportedInterfaces` is the only place a v1.0 card says where and how to reach the
+      agent. A card without it can't be called. A2A v1.0 marks it REQUIRED, and required
+      arrays must hold at least one element. This finding is reported on the asset, not on a
+      line of the card.
+    examples:
+      valid: |
+        {"supportedInterfaces": [{"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}]}
+      invalid: |
+        {"supportedInterfaces": []}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.supportedInterfaces:
+          minCount: 1
+  card-default-input-modes-required:
+    message: Agent Card has no `defaultInputModes`, or the list is empty. List the media types the agent accepts, for example text/plain (A2A v1.0 marks AgentCard.defaultInputModes REQUIRED).
+    documentation: |
+      Clients use `defaultInputModes` to decide which message parts they may send. A2A v1.0
+      marks it REQUIRED, and required arrays must hold at least one element. This finding is
+      reported on the asset, not on a line of the card.
+    examples:
+      valid: |
+        {"defaultInputModes": ["text/plain"]}
+      invalid: |
+        {"defaultInputModes": []}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.defaultInputModes:
+          minCount: 1
+  card-default-output-modes-required:
+    message: Agent Card has no `defaultOutputModes`, or the list is empty. List the media types the agent returns, for example text/plain (A2A v1.0 marks AgentCard.defaultOutputModes REQUIRED).
+    documentation: |
+      Clients use `defaultOutputModes` to know which response parts they must handle. A2A
+      v1.0 marks it REQUIRED, and required arrays must hold at least one element. This finding
+      is reported on the asset, not on a line of the card.
+    examples:
+      valid: |
+        {"defaultOutputModes": ["text/plain", "application/json"]}
+      invalid: |
+        {"name": "Weather Agent"}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.defaultOutputModes:
+          minCount: 1
+  card-skills-required:
+    message: Agent Card has no `skills`, or the list is empty. Declare at least one AgentSkill (A2A v1.0 marks AgentCard.skills REQUIRED).
+    documentation: |
+      Skills are how routing agents and registries match tasks to agents. A card with no
+      skills can't be discovered for any task. A2A v1.0 marks AgentCard.skills REQUIRED, and
+      required arrays must hold at least one element. This finding is reported on the asset,
+      not on a line of the card.
+    examples:
+      valid: |
+        {"skills": [{"id": "current-weather", "name": "Current weather", "description": "Reports the weather.", "tags": ["weather"]}]}
+      invalid: |
+        {"skills": []}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.skills:
+          minCount: 1
+  provider-complete:
+    message: Agent Card `provider` is missing `organization` or `url`, or one is empty. Set both, or remove `provider` (A2A v1.0 marks AgentProvider.organization and AgentProvider.url REQUIRED).
+    documentation: |
+      `provider` is optional, but when a card declares it, A2A v1.0 requires both
+      `organization` and `url`. Registries show them so people can see who operates the agent
+      and how to reach them. This finding is reported on the asset, not on a line of the card.
+    examples:
+      valid: |
+        {"provider": {"organization": "Example Corp", "url": "https://example.com"}}
+      invalid: |
+        {"provider": {"organization": "Example Corp"}}
+    targetClass: api.Project
+    if:
+      and:
+        - propertyConstraints:
+            catalog.classifier:
+              in: [a2a-v1-card]
+        - propertyConstraints:
+            api.contract / doc.encodes / core.provider:
+              minCount: 1
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / core.provider / core.organization:
+          minCount: 1
+          minLength: 1
+        api.contract / doc.encodes / core.provider / core.url:
+          minCount: 1
+          minLength: 1
+  interface-url-required:
+    message: This supportedInterfaces entry has no `url`, or it is empty. Set the absolute URL where the interface is served.
+    documentation: |
+      AgentInterface.url is where clients send requests for this binding. A2A v1.0 marks it
+      REQUIRED, and an interface without one is unreachable.
+    examples:
+      valid: |
+        {"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+      invalid: |
+        {"protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+    targetClass: core.supportedInterfaces
+    propertyConstraints:
+      core.url:
+        minCount: 1
+        minLength: 1
+  interface-protocol-binding-required:
+    message: This supportedInterfaces entry has no `protocolBinding`, or it is empty. Set JSONRPC, GRPC, HTTP+JSON or your custom binding.
+    documentation: |
+      AgentInterface.protocolBinding tells clients which wire format to speak at `url`. A2A
+      v1.0 marks it REQUIRED.
+    examples:
+      valid: |
+        {"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+      invalid: |
+        {"url": "https://agent.example.com/a2a", "protocolVersion": "1.0"}
+    targetClass: core.supportedInterfaces
+    propertyConstraints:
+      core.protocolBinding:
+        minCount: 1
+        minLength: 1
+  interface-protocol-version-required:
+    message: This supportedInterfaces entry has no `protocolVersion`, or it is empty. Set the A2A version the interface speaks, for example 1.0 (an empty value means 0.3).
+    documentation: |
+      AgentInterface.protocolVersion tells clients which A2A version the interface implements.
+      A2A v1.0 marks it REQUIRED, and clients treat an empty value as 0.3. A v1.0 card that
+      leaves it empty is therefore read as a 0.3 interface.
+    examples:
+      valid: |
+        {"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+      invalid: |
+        {"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": ""}
+    targetClass: core.supportedInterfaces
+    propertyConstraints:
+      core.protocolVersion:
+        minCount: 1
+        minLength: 1
+  interface-protocol-version-format:
+    message: This supportedInterfaces entry's `protocolVersion` is not Major.Minor. Use a value like 1.0, without a patch number.
+    documentation: |
+      A2A v1.0 versions the protocol as Major.Minor and says patch versions SHOULD NOT appear in
+      protocolVersion. Clients negotiating versions may not match "1.0.0" or "v1" against "1.0".
+    examples:
+      valid: |
+        {"protocolVersion": "1.0"}
+      invalid: |
+        {"protocolVersion": "1.0.0"}
+    targetClass: core.supportedInterfaces
+    propertyConstraints:
+      core.protocolVersion:
+        pattern: "^[0-9]+\\.[0-9]+$"
+  interface-protocol-binding-known:
+    message: This supportedInterfaces entry uses a `protocolBinding` other than JSONRPC, GRPC or HTTP+JSON. Use a core binding unless every client is known to support the custom one.
+    documentation: |
+      A2A v1.0 defines three core bindings (JSONRPC, GRPC, HTTP+JSON) and allows custom ones.
+      Generic A2A clients only speak the core bindings, so a custom-only card is unreachable to
+      them. This is a warning because custom bindings are legal.
+    examples:
+      valid: |
+        {"protocolBinding": "HTTP+JSON"}
+      invalid: |
+        {"protocolBinding": "SOAP"}
+    targetClass: core.supportedInterfaces
+    propertyConstraints:
+      core.protocolBinding:
+        in: [JSONRPC, GRPC, "HTTP+JSON"]
+  skill-id-required:
+    message: This skill has no `id`, or it is empty. Set a unique identifier, for example current-weather.
+    documentation: |
+      AgentSkill.id identifies the skill to clients and registries. A2A v1.0 marks it REQUIRED.
+      This rule also runs on v0.3 cards, which have the same requirement.
+    examples:
+      valid: |
+        {"id": "current-weather", "name": "Current weather", "description": "Reports the weather.", "tags": ["weather"]}
+      invalid: |
+        {"name": "Current weather", "description": "Reports the weather.", "tags": ["weather"]}
+    targetClass: core.skills
+    propertyConstraints:
+      core.id:
+        minCount: 1
+        minLength: 1
+  skill-name-required:
+    message: This skill has no `name`, or it is empty. Set a human-readable skill name.
+    documentation: |
+      AgentSkill.name is what people see when browsing an agent's skills. A2A v1.0 marks it
+      REQUIRED. This rule also runs on v0.3 cards, which have the same requirement.
+    examples:
+      valid: |
+        {"id": "current-weather", "name": "Current weather"}
+      invalid: |
+        {"id": "current-weather", "name": ""}
+    targetClass: core.skills
+    propertyConstraints:
+      core.name:
+        minCount: 1
+        minLength: 1
+  skill-description-required:
+    message: This skill has no `description`, or it is empty. Describe what the skill does so clients can route requests to it.
+    documentation: |
+      Routing agents pick a skill by reading its description. A2A v1.0 marks
+      AgentSkill.description REQUIRED. This rule also runs on v0.3 cards, which have the same
+      requirement.
+    examples:
+      valid: |
+        {"id": "forecast", "description": "Gives a five-day forecast for a city."}
+      invalid: |
+        {"id": "forecast"}
+    targetClass: core.skills
+    propertyConstraints:
+      core.description:
+        minCount: 1
+        minLength: 1
+  skill-tags-required:
+    message: This skill has no `tags`, or the list is empty. Add at least one keyword describing the skill.
+    documentation: |
+      Registries and routing agents filter skills by tag. A2A v1.0 marks AgentSkill.tags
+      REQUIRED, and required arrays must hold at least one element. This rule also runs on v0.3
+      cards, which have the same requirement.
+    examples:
+      valid: |
+        {"id": "forecast", "tags": ["weather", "forecast"]}
+      invalid: |
+        {"id": "forecast", "tags": []}
+    targetClass: core.skills
+    propertyConstraints:
+      core.tags:
+        minCount: 1
+  signature-complete:
+    message: This Agent Card signature is missing `protected` or `signature`, or one is empty. Each AgentCardSignature needs the base64url protected header and the base64url signature.
+    documentation: |
+      A2A v1.0 cards may carry JWS signatures. AgentCardSignature.protected and
+      AgentCardSignature.signature are REQUIRED. Without either, clients can't verify the card
+      and must treat it as unsigned. This rule checks shape only. Verifying the signature is a
+      runtime concern.
+    examples:
+      valid: |
+        {"signatures": [{"protected": "eyJhbGciOiJFUzI1NiJ9", "signature": "c2lnbmF0dXJl"}]}
+      invalid: |
+        {"signatures": [{"protected": "eyJhbGciOiJFUzI1NiJ9"}]}
+    targetClass: core.signatures
+    propertyConstraints:
+      core.protected:
+        minCount: 1
+        minLength: 1
+      core.signature:
+        minCount: 1
+        minLength: 1
+  card-json-camel-case:
+    message: Agent Card uses a snake_case field name (supported_interfaces, default_input_modes, default_output_modes, documentation_url, icon_url, security_schemes, security_requirements, or capabilities.push_notifications / extended_agent_card). Rename it to camelCase; A2A v1.0 JSON MUST use camelCase.
+    documentation: |
+      A2A v1.0 says the JSON form of the card MUST use camelCase field names. Anypoint's card
+      schema also accepts proto-style snake_case aliases and does not normalize them. A
+      snake_case card therefore looks complete to its author while clients and every other
+      rule see the field as missing. This finding is reported on the asset, not on a line of
+      the card.
+    examples:
+      valid: |
+        {"supportedInterfaces": [{"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}]}
+      invalid: |
+        {"supported_interfaces": [{"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}]}
+    targetClass: api.Project
+    if:
+      propertyConstraints:
+        catalog.classifier:
+          in: [a2a-v1-card]
+    then:
+      propertyConstraints:
+        api.contract / doc.encodes / snakeSupported.interfaces:
+          maxCount: 0
+        api.contract / doc.encodes / snakeDefaultInput.modes:
+          maxCount: 0
+        api.contract / doc.encodes / snakeDefaultOutput.modes:
+          maxCount: 0
+        api.contract / doc.encodes / snakeDocumentation.url:
+          maxCount: 0
+        api.contract / doc.encodes / snakeIcon.url:
+          maxCount: 0
+        api.contract / doc.encodes / snakeSecurity.schemes:
+          maxCount: 0
+        api.contract / doc.encodes / snakeSecurity.requirements:
+          maxCount: 0
+        api.contract / doc.encodes / core.capabilities / snakePush.notifications:
+          maxCount: 0
+        api.contract / doc.encodes / core.capabilities / snakeExtendedAgent.card:
+          maxCount: 0
+  interface-json-camel-case:
+    message: This supportedInterfaces entry uses protocol_binding or protocol_version. Rename it to protocolBinding or protocolVersion; A2A v1.0 JSON MUST use camelCase.
+    documentation: |
+      A2A v1.0 JSON MUST use camelCase. The snake_case aliases are accepted by Anypoint's
+      schema but stored under a different name, so clients don't see the binding or version.
+    examples:
+      valid: |
+        {"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+      invalid: |
+        {"url": "https://agent.example.com/a2a", "protocolBinding": "JSONRPC", "protocol_version": "1.0"}
+    targetClass: core.supportedInterfaces
+    propertyConstraints:
+      snakeProtocol.binding:
+        maxCount: 0
+      snakeProtocol.version:
+        maxCount: 0
+  skill-json-camel-case:
+    message: This skill uses input_modes, output_modes or security_requirements. Rename it to inputModes, outputModes or securityRequirements; A2A v1.0 JSON MUST use camelCase.
+    documentation: |
+      A2A v1.0 JSON MUST use camelCase. The snake_case aliases are accepted by Anypoint's
+      schema but stored under a different name, so clients ignore the skill's modes and
+      security requirements.
+    examples:
+      valid: |
+        {"id": "forecast", "inputModes": ["text/plain"]}
+      invalid: |
+        {"id": "forecast", "input_modes": ["text/plain"]}
+    targetClass: core.skills
+    propertyConstraints:
+      snakeInput.modes:
+        maxCount: 0
+      snakeOutput.modes:
+        maxCount: 0
+      snakeSecurity.requirements:
+        maxCount: 0
